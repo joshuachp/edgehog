@@ -63,8 +63,9 @@ defmodule Edgehog.Forwarder.Session.ManualActions.RequestSession do
              device.device_id,
              session_token,
              forwarder_config.hostname,
-             forwarder_config.port,
-             forwarder_config.secure_sessions
+             443,
+             # forwarder_config.secure_sessions
+             true
            ) do
       {:ok, session_token}
     end

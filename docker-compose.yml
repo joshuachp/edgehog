@@ -18,36 +18,15 @@
 
 services:
   postgres:
-    image: postgres:18.6
+    image: docker.io/library/postgres:18.6
     environment:
       POSTGRES_USER: edgehog
       POSTGRES_PASSWORD: edgehog
     volumes:
       - postgres-data:/var/lib/postgresql
 
-  pgadmin:
-    image: dpage/pgadmin4:9.15.0
-    environment:
-      PGADMIN_DEFAULT_EMAIL: admin@admin.com
-      PGADMIN_DEFAULT_PASSWORD: admin
-      MASTER_PASSWORD_REQUIRED: "False"
-      PGADMIN_CONFIG_SERVER_MODE: "False"
-    volumes:
-      - pgadmin-data:/var/lib/pgadmin
-    configs:
-      - source: pgadmin_servers.json
-        target: /pgadmin4/servers.json
-    depends_on:
-      - postgres
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.edgehog-pgadmin.rule=Host(`pgadmin.${DOCKER_COMPOSE_EDGEHOG_BASE_DOMAIN}`)"
-      - "traefik.http.routers.edgehog-pgadmin.entrypoints=web"
-      - "traefik.http.routers.edgehog-pgadmin.service=pgadmin"
-      - "traefik.http.services.pgadmin.loadbalancer.server.port=80"
-
   openfga:
-    image: openfga/openfga:latest
+    image: docker.io/openfga/openfga:latest
     command: run
     environment:
       - OPENFGA_DATASTORE_ENGINE=memory
@@ -79,7 +58,7 @@ services:
       - "traefik.http.services.openfga-playground.loadbalancer.server.port=3000"
 
   openfga-init:
-    image: alpine:3.24
+    image: docker.io/library/alpine:3.24
     depends_on:
       openfga:
         condition: service_healthy
@@ -89,18 +68,18 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
-          set -e
-          apk add --no-cache jq tar
-          wget -O /tmp/fga.tar.gz "https://github.com/openfga/cli/releases/download/v0.7.13/fga_0.7.13_linux_amd64.tar.gz"
-          tar -xvzf /tmp/fga.tar.gz -C /bin
-          chmod +x /bin/fga
-          fga store create --model /openfga/fga.mod --format modular --api-url 'http://openfga:8080' > /store-out
-          cat /store-out | jq -r '"export EDGEHOG_OPENFGA_STORE_ID=\(.store.id)"' > /fga-env/.env
-          cat /store-out | jq -r '"export EDGEHOG_OPENFGA_AUTH_MODEL_ID=\(.model.authorization_model_id)"' >> /fga-env/.env
-          cat /fga-env/.env
+        set -e
+        apk add --no-cache jq tar
+        wget -O /tmp/fga.tar.gz "https://github.com/openfga/cli/releases/download/v0.7.13/fga_0.7.13_linux_amd64.tar.gz"
+        tar -xvzf /tmp/fga.tar.gz -C /bin
+        chmod +x /bin/fga
+        fga store create --model /openfga/fga.mod --format modular --api-url 'http://openfga:8080' > /store-out
+        cat /store-out | jq -r '"export EDGEHOG_OPENFGA_STORE_ID=\(.store.id)"' > /fga-env/.env
+        cat /store-out | jq -r '"export EDGEHOG_OPENFGA_AUTH_MODEL_ID=\(.model.authorization_model_id)"' >> /fga-env/.env
+        cat /fga-env/.env
 
   edgehog-backend:
-    image: edgehogdevicemanager/edgehog-backend:0.13.1
+    image: docker.io/edgehogdevicemanager/edgehog-backend:0.14.2
     build:
       context: backend
     env_file: .env
@@ -152,7 +131,7 @@ services:
       - "traefik.http.services.edgehog-backend.loadbalancer.server.port=4000"
 
   edgehog-frontend:
-    image: edgehogdevicemanager/edgehog-frontend:0.13.1
+    image: docker.io/edgehogdevicemanager/edgehog-frontend:0.14.2
     build:
       context: frontend
     environment:
@@ -168,7 +147,7 @@ services:
       - "traefik.http.services.edgehog-frontend.loadbalancer.server.port=80"
 
   edgehog-device-forwarder:
-    image: edgehogdevicemanager/edgehog-device-forwarder:0.3.0
+    image: docker.io/edgehogdevicemanager/edgehog-device-forwarder:0.3.0
     environment:
       RELEASE_NAME: edgehog-device-forwarder
       SECRET_KEY_BASE: fXzwqLnU1V1bhfOwMRdm3tiGHRlfSpqmrw2aONac2QU4T9iwh3vjSIaweH1n0ZWg
@@ -188,13 +167,13 @@ services:
       - "traefik.http.services.edgehog-device-forwarder.loadbalancer.server.port=4000"
 
   rustfs:
-    image: rustfs/rustfs:latest
+    image: docker.io/rustfs/rustfs:latest
     volumes:
       - "rustfs-data-v2:/data"
     environment:
       RUSTFS_ACCESS_KEY: "rustfsadmin"
       RUSTFS_SECRET_KEY: "rustfsadmin"
-      RUSTFS_CONSOLE_ENABLE: true
+      RUSTFS_CONSOLE_ENABLE: "true"
       RUSTFS_ALLOW_INSECURE_DEFAULT_CREDENTIALS: "true"
     command: /data
     ports:
@@ -222,80 +201,31 @@ services:
       - "traefik.http.middlewares.rustfs-cors.headers.accesscontrolallowheaders=*"
 
   rustfs-init:
-    image: amazon/aws-cli:latest
+    image: docker.io/amazon/aws-cli:latest
     depends_on:
       rustfs:
         condition: service_healthy
     environment:
       AWS_ACCESS_KEY_ID: "rustfsadmin"
       AWS_SECRET_ACCESS_KEY: "rustfsadmin"
-      AWS_DEFAULT_REGION: "local"
+      AWS_DEFAULT_REGION: "us-east-1"
     entrypoint:
       - /bin/sh
       - -c
       - |
-          echo "Creating bucket..."
-          aws --endpoint-url http://rustfs:9000 s3 mb s3://edgehog --region local 2>/dev/null || true
-          echo "Setting bucket policy (public read)..."
-          aws --endpoint-url http://rustfs:9000 s3api put-bucket-policy --bucket edgehog --policy '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":"*","Action":["s3:GetObject"],"Resource":["arn:aws:s3:::edgehog/*"]}]}'
-          echo "Policy exit code: $?"
-          echo "Setting bucket CORS (allow PUT from frontend)..."
-          aws --endpoint-url http://rustfs:9000 s3api put-bucket-cors --bucket edgehog --cors-configuration '{"CORSRules":[{"AllowedOrigins":["*"],"AllowedMethods":["GET","PUT","POST","DELETE","HEAD"],"AllowedHeaders":["*"],"ExposeHeaders":["ETag"],"MaxAgeSeconds":3000}]}'
-          echo "CORS exit code: $?"
-          echo "Verifying..."
-          aws --endpoint-url http://rustfs:9000 s3api get-bucket-policy --bucket edgehog
-          aws --endpoint-url http://rustfs:9000 s3api get-bucket-cors --bucket edgehog || true
-          echo "Done."
-
-  registry:
-    image: registry:3
-    restart: on-failure
-    environment:
-      REGISTRY_AUTH: htpasswd
-      REGISTRY_AUTH_HTPASSWD_REALM: Registry-Realm
-      REGISTRY_AUTH_HTPASSWD_PATH: /auth/registry.passwd
-      REGISTRY_STORAGE_FILESYSTEM_ROOTDIRECTORY: /data
-    volumes:
-      - registry-auth:/auth
-      - registry-data:/var/lib/registry
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.edgehog-registry.rule=Host(`registry.${DOCKER_COMPOSE_EDGEHOG_BASE_DOMAIN}`)"
-      - "traefik.http.routers.edgehog-registry.entrypoints=web"
-      - "traefik.http.routers.edgehog-registry.service=edgehog-registry"
-      - "traefik.http.services.edgehog-registry.loadbalancer.server.port=5000"
-
-  registry-auth:
-    image: httpd:2.4
-    depends_on:
-      - registry
-    entrypoint: ["/bin/sh", "-c"]
-    command: >
-      "htpasswd -Bbn admin admin > /auth/registry.passwd"
-    volumes:
-      - registry-auth:/auth
-
-  registry-init:
-    image: docker:29.7.2-dind
-    depends_on:
-      - registry
-    privileged: true
-    entrypoint: ["/bin/sh", "-c"]
-    command: [
-      "
-      dockerd --insecure-registry registry:5000 &
-      echo 'Waiting for Docker daemon to be ready...' &&
-      until docker info >/dev/null 2>&1; do sleep 1; done &&
-      echo 'Docker daemon ready, signing in with registry...' &&
-      echo 'admin' | docker login registry:5000 -u admin --password-stdin &&
-      echo 'Signed in with registry, pulling sample images...' &&
-      docker pull hashicorp/http-echo &&
-      echo 'Tagging sample images...' &&
-      docker tag hashicorp/http-echo registry:5000/test/http-echo &&
-      echo 'Pushing sample images...' &&
-      docker push registry:5000/test/http-echo &&
-      echo 'Images preloaded.'",
-    ]
+        set -e
+        echo "Creating bucket..."
+        if ! aws --endpoint-url http://rustfs:9000 s3api head-bucket --bucket edgehog 2>/dev/null; then
+          aws --endpoint-url http://rustfs:9000 s3 mb s3://edgehog
+        fi
+        echo "Setting bucket policy (public read)..."
+        aws --endpoint-url http://rustfs:9000 s3api put-bucket-policy --bucket edgehog --policy '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":"*","Action":["s3:GetObject"],"Resource":["arn:aws:s3:::edgehog/*"]}]}'
+        echo "Setting bucket CORS (allow PUT from frontend)..."
+        aws --endpoint-url http://rustfs:9000 s3api put-bucket-cors --bucket edgehog --cors-configuration '{"CORSRules":[{"AllowedOrigins":["*"],"AllowedMethods":["GET","PUT","POST","DELETE","HEAD"],"AllowedHeaders":["*"],"ExposeHeaders":["ETag"],"MaxAgeSeconds":3000}]}'
+        echo "Verifying..."
+        aws --endpoint-url http://rustfs:9000 s3api get-bucket-policy --bucket edgehog
+        aws --endpoint-url http://rustfs:9000 s3api get-bucket-cors --bucket edgehog
+        echo "Done."
 
 configs:
   pgadmin_servers.json:

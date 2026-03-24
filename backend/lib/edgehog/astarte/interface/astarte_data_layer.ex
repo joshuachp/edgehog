@@ -32,7 +32,7 @@ defmodule Edgehog.Astarte.Interface.AstarteDataLayer do
 
   @impl DataLayer
   def create(%RealmManagement{} = client, interface_json) do
-    RealmManagement.Interfaces.create(client, interface_json)
+    RealmManagement.Interfaces.create(client, interface_json, query: [async: false])
   end
 
   @impl DataLayer
