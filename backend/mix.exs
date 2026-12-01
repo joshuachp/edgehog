@@ -82,7 +82,7 @@ defmodule Edgehog.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
-      {:phoenix, "~> 1.8.15"},
+      {:phoenix, "~> 1.8.16"},
       {:phoenix_view, "~> 2.0"},
       {:phoenix_ecto, "~> 4.7"},
       {:ecto_sql, "~> 3.13"},
@@ -101,7 +101,7 @@ defmodule Edgehog.MixProject do
       {:x509, "~> 0.9"},
       {:mimic, "~> 2.3", only: :test},
       {:tesla, "~> 1.18"},
-      {:finch, "~> 0.24", override: true},
+      {:finch, "~> 0.25", override: true},
       {:waffle, "~> 2.1.0", override: true},
       {:req, "~> 0.7"},
       {:envar, "~> 1.1"},
