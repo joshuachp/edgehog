@@ -96,58 +96,58 @@ export type Event = {
 export type RawUnionEvent =
   | {
       readonly __typename: "DeploymentEvent";
-      readonly resourceId: string;
-      readonly deploymentStatus: string;
-      readonly message: string;
-      readonly addInfo: readonly string[];
+      readonly resourceId: string | null;
+      readonly deploymentStatus: string | null;
+      readonly message: string | null;
+      readonly addInfo: readonly string[] | null;
       readonly timestamp?: string | null;
     }
   | {
       readonly __typename: "ContainerDeploymentEvent";
-      readonly resourceId: string;
-      readonly containerStatus: string;
-      readonly message: string;
-      readonly addInfo: readonly string[];
+      readonly resourceId: string | null;
+      readonly containerStatus: string | null;
+      readonly message: string | null;
+      readonly addInfo: readonly string[] | null;
       readonly timestamp?: string | null;
     }
   | {
       readonly __typename: "ImageDeploymentEvent";
-      readonly resourceId: string;
-      readonly imageStatus: string;
-      readonly message: string;
-      readonly addInfo: readonly string[];
+      readonly resourceId: string | null;
+      readonly imageStatus: string | null;
+      readonly message: string | null;
+      readonly addInfo: readonly string[] | null;
       readonly timestamp?: string | null;
     }
   | {
       readonly __typename: "VolumeDeploymentEvent";
-      readonly resourceId: string;
-      readonly volumeStatus: string;
-      readonly message: string;
-      readonly addInfo: readonly string[];
+      readonly resourceId: string | null;
+      readonly volumeStatus: string | null;
+      readonly message: string | null;
+      readonly addInfo: readonly string[] | null;
       readonly timestamp?: string | null;
     }
   | {
       readonly __typename: "NetworkDeploymentEvent";
-      readonly resourceId: string;
-      readonly networkStatus: string;
-      readonly message: string;
-      readonly addInfo: readonly string[];
+      readonly resourceId: string | null;
+      readonly networkStatus: string | null;
+      readonly message: string | null;
+      readonly addInfo: readonly string[] | null;
       readonly timestamp?: string | null;
     }
   | {
       readonly __typename: "EnvFileEvent";
-      readonly resourceId: string;
-      readonly envFileStatus: string;
-      readonly message: string;
-      readonly addInfo: readonly string[];
+      readonly resourceId: string | null;
+      readonly envFileStatus: string | null;
+      readonly message: string | null;
+      readonly addInfo: readonly string[] | null;
       readonly timestamp?: string | null;
     }
   | {
       readonly __typename: "FileBindEvent";
-      readonly resourceId: string;
-      readonly fileBindStatus: string;
-      readonly message: string;
-      readonly addInfo: readonly string[];
+      readonly resourceId: string | null;
+      readonly fileBindStatus: string | null;
+      readonly message: string | null;
+      readonly addInfo: readonly string[] | null;
       readonly timestamp?: string | null;
     }
   | {
@@ -159,7 +159,7 @@ export const normalizeUnionEvent = (
 ): Event | null => {
   if (!rawEvent) return null;
 
-  let status: string;
+  let status: string | null;
   switch (rawEvent.__typename) {
     case "DeploymentEvent":
       status = rawEvent.deploymentStatus;
@@ -188,10 +188,10 @@ export const normalizeUnionEvent = (
 
   return {
     __typename: rawEvent.__typename,
-    resourceId: rawEvent.resourceId,
-    status,
-    message: rawEvent.message,
-    addInfo: rawEvent.addInfo,
+    resourceId: rawEvent.resourceId ?? "",
+    status: status ?? "",
+    message: rawEvent.message ?? "",
+    addInfo: rawEvent.addInfo ?? [],
     timestamp: rawEvent.timestamp,
   };
 };
